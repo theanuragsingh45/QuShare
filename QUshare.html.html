@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuShare - Academic Resources Portal</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-100 text-slate-900 flex flex-col p-3 sm:p-6 lg:p-8">
+
+    <!-- Header Controls -->
+    <header class="max-w-7xl mx-auto w-full mb-6 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-blue-600 to-indigo-600 text-white p-3 rounded-xl shadow-md shadow-blue-500/20">
+                <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 id="siteTitle" class="font-bold text-slate-900 text-xl leading-tight tracking-tight">QuShare</h1>
+                    <span class="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full uppercase tracking-wider">Campus Hub</span>
+                    <button id="editSiteTitleBtn" onclick="editSiteTitle()" class="hidden text-slate-400 hover:text-blue-600 transition" title="Edit Portal Title (Host Only)">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <p id="userRoleBadge" class="text-xs font-medium text-slate-500">Mode: Student Viewer</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <button
+                onclick="openUploadModal()"
+                class="flex-1 md:flex-none flex items-center justify-center space-x-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm shadow-blue-600/20"
+            >
+                <i data-lucide="file-plus" class="w-4 h-4"></i>
+                <span>Share Study Material</span>
+            </button>
+
+            <button
+                id="hostToggleBtn"
+                onclick="toggleHostMode()"
+                class="flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border border-slate-200"
+            >
+                <i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i>
+                <span id="hostBtnText">Host Access</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto flex-grow w-full space-y-6">
+
+        <!-- Educational Dashboard Stats -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                    <i data-lucide="book-open" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Materials</p>
+                    <p id="statTotalDocs" class="text-xl font-bold text-slate-800">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i data-lucide="folder-git-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Active Subjects</p>
+                    <p id="statTotalSubjects" class="text-xl font-bold text-slate-800">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i data-lucide="download-cloud" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-slate-500">Total Downloads</p>
+                    <p id="statTotalDownloads" class="text-xl font-bold text-slate-800">0</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search, Category Nav & Filter Bar -->
+        <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3 justify-between items-center">
+                <!-- Search Box -->
+                <div class="relative w-full sm:w-96">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput"
+                        oninput="filterResources()"
+                        placeholder="Search by topic, course, title..." 
+                        class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                    >
+                </div>
+
+                <!-- Sort dropdown -->
+                <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                    <label class="text-xs font-semibold text-slate-500 shrink-0">Sort By:</label>
+                    <select 
+                        id="sortSelect" 
+                        onchange="filterResources()"
+                        class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="newest">Newest Uploads</option>
+                        <option value="oldest">Oldest Uploads</option>
+                        <option value="title">Title (A-Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Category Pills Navigation -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 pt-2 border-t border-slate-100 no-scrollbar">
+                <button onclick="setCategoryFilter('All')" class="category-btn active bg-blue-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">All Materials</button>
+                <button onclick="setCategoryFilter('Book')" class="category-btn bg-slate-100 hover:bg-slate-200 text-slate-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">Textbooks</button>
+                <button onclick="setCategoryFilter('Notes')" class="category-btn bg-slate-100 hover:bg-slate-200 text-slate-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">Class Notes</button>
+                <button onclick="setCategoryFilter('Assignment')" class="category-btn bg-slate-100 hover:bg-slate-200 text-slate-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">Assignments</button>
+                <button onclick="setCategoryFilter('Exam Prep')" class="category-btn bg-slate-100 hover:bg-slate-200 text-slate-600 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition shrink-0">Exam Prep</button>
+            </div>
+        </section>
+
+        <!-- Resources Grid -->
+        <div
+            id="resourceGrid"
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+        ></div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+            <div class="w-16 h-16 bg-blue-50 text-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i data-lucide="book-open-check" class="w-8 h-8"></i>
+            </div>
+
+            <h3 class="text-lg font-bold text-slate-800 mb-1">
+                No Academic Materials Found
+            </h3>
+
+            <p class="text-slate-500 text-sm max-w-sm mx-auto mb-6">
+                Be the first to share your notes, textbooks, or exam study guides with fellow students!
+            </p>
+
+            <button
+                onclick="openUploadModal()"
+                class="inline-flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition shadow-sm"
+            >
+                <i data-lucide="file-plus" class="w-4 h-4"></i>
+                <span>Upload First Material</span>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Upload / Edit Modal -->
+    <div
+        id="uploadModal"
+        class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
+    >
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150 border border-slate-100">
+
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center space-x-2.5">
+                    <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+                    <h3 id="modalTitle" class="text-lg font-bold text-slate-900">
+                        Upload Academic Material
+                    </h3>
+                </div>
+
+                <button
+                    onclick="closeUploadModal()"
+                    class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                    aria-label="Close"
+                >
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-4">
+                <input type="hidden" id="editResourceId" value="">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                        Material Title
+                    </label>
+
+                    <input
+                        type="text"
+                        id="docTitle"
+                        required
+                        placeholder="e.g., Organic Chemistry Chapter 4 Notes"
+                        class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                            Course / Subject
+                        </label>
+
+                        <input
+                            type="text"
+                            id="docSubject"
+                            required
+                            placeholder="e.g., Chemistry"
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                            Category Type
+                        </label>
+
+                        <select
+                            id="docType"
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            <option value="Book">Textbook PDF</option>
+                            <option value="Notes">Class Notes</option>
+                            <option value="Assignment">Assignment Solution</option>
+                            <option value="Exam Prep">Exam / Quiz Prep</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div id="pdfUploadContainer">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                        PDF Document <span id="pdfOptionalTag" class="text-slate-400 font-normal lowercase hidden">(optional when updating details)</span>
+                    </label>
+
+                    <input
+                        type="file"
+                        id="docFile"
+                        accept=".pdf,application/pdf"
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition"
+                    >
+
+                    <p id="fileError" class="hidden text-red-500 text-xs mt-1">
+                        Please select a valid PDF file.
+                    </p>
+                </div>
+
+                <!-- Cover Image Input -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                        Cover Thumbnail (Optional)
+                    </label>
+
+                    <input
+                        type="file"
+                        id="docImage"
+                        accept="image/*"
+                        class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 transition"
+                    >
+                </div>
+
+                <div class="pt-3 flex justify-end space-x-3 border-t border-slate-100">
+
+                    <button
+                        type="button"
+                        onclick="closeUploadModal()"
+                        class="px-4 py-2 border border-slate-200 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition"
+                    >
+                        Cancel
+                    </button>
+
+                    <button
+                        type="submit"
+                        id="submitModalBtn"
+                        class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold transition shadow-md shadow-blue-500/20 flex items-center space-x-2"
+                    >
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Save Material</span>
+                    </button>
+
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- PDF Viewer Modal with Dual Size Options -->
+    <div
+        id="pdfModal"
+        class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[60] hidden items-center justify-center p-2 sm:p-4 transition-all duration-200"
+    >
+        <div 
+            id="pdfModalContainer" 
+            class="bg-white rounded-2xl w-full max-w-5xl h-[85vh] shadow-2xl overflow-hidden flex flex-col transition-all duration-300"
+        >
+
+            <div class="h-14 px-4 sm:px-6 border-b border-slate-200 flex items-center justify-between shrink-0 bg-slate-50">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="bg-red-100 text-red-600 p-2 rounded-lg">
+                        <i data-lucide="file-text" class="w-5 h-5"></i>
+                    </div>
+
+                    <h3 id="pdfTitle" class="font-bold text-slate-800 text-base sm:text-lg truncate">
+                        PDF Viewer
+                    </h3>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button
+                        id="pdfSizeToggleBtn"
+                        onclick="togglePdfSize()"
+                        class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition"
+                        title="Toggle Fullscreen"
+                    >
+                        <i id="pdfSizeIcon" data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                        <span id="pdfSizeText" class="hidden sm:inline">Full Screen</span>
+                    </button>
+
+                    <a
+                        id="downloadPdf"
+                        href="#"
+                        download
+                        class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-2 transition"
+                    >
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Download PDF</span>
+                    </a>
+
+                    <button
+                        onclick="closePdfModal()"
+                        class="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition"
+                        aria-label="Close PDF"
+                    >
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 bg-slate-200">
+                <iframe
+                    id="pdfViewer"
+                    class="w-full h-full border-0"
+                    title="PDF Viewer"
+                ></iframe>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div
+        id="toast"
+        class="fixed bottom-5 right-5 z-[70] translate-y-20 opacity-0 pointer-events-none transition-all duration-300"
+    >
+        <div
+            id="toastContent"
+            class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-slate-800"
+        >
+            <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toastMessage" class="text-sm font-medium"></span>
+        </div>
+    </div>
+
+
+    <script>
+        let resources = [];
+        let isHost = false;
+        let isPdfFullScreen = false;
+        let activeCategory = "All";
+        let totalDownloadsCount = 0;
+        
+        const HOST_PIN = "8252770242";
+
+        let currentUserKey = localStorage.getItem("qushare_user_key");
+        if (!currentUserKey) {
+            currentUserKey = "user_" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString());
+            localStorage.setItem("qushare_user_key", currentUserKey);
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            loadSiteTitle();
+            loadResources();
+            renderResources();
+            lucide.createIcons();
+
+            document.getElementById("uploadModal").addEventListener("click", (event) => {
+                if (event.target.id === "uploadModal") closeUploadModal();
+            });
+
+            document.getElementById("pdfModal").addEventListener("click", (event) => {
+                if (event.target.id === "pdfModal") closePdfModal();
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape") {
+                    closeUploadModal();
+                    closePdfModal();
+                }
+            });
+        });
+
+        function loadSiteTitle() {
+            const savedTitle = localStorage.getItem("qushare_site_title");
+            if (savedTitle) {
+                document.getElementById("siteTitle").textContent = savedTitle;
+                document.title = `${savedTitle} - Study Materials Hub`;
+            }
+        }
+
+        function editSiteTitle() {
+            if (!isHost) return;
+            const currentTitle = document.getElementById("siteTitle").textContent;
+            const newTitle = prompt("Enter new title for the hub:", currentTitle);
+            if (newTitle && newTitle.trim()) {
+                const trimmed = newTitle.trim();
+                document.getElementById("siteTitle").textContent = trimmed;
+                document.title = `${trimmed} - Study Materials Hub`;
+                localStorage.setItem("qushare_site_title", trimmed);
+                showToast("Hub title updated successfully!", "success");
+            }
+        }
+
+        function toggleHostMode() {
+            if (isHost) {
+                isHost = false;
+                updateRoleUI();
+                showToast("Switched to Regular Student Mode.", "info");
+            } else {
+                const enteredPin = prompt("Enter Host PIN to grant Host privileges:");
+                if (enteredPin === HOST_PIN) {
+                    isHost = true;
+                    updateRoleUI();
+                    showToast("Host Control Activated! Management rights granted.", "success");
+                } else if (enteredPin !== null) {
+                    showToast("Incorrect Host PIN.", "error");
+                }
+            }
+        }
+
+        function updateRoleUI() {
+            const badge = document.getElementById("userRoleBadge");
+            const btnText = document.getElementById("hostBtnText");
+            const btn = document.getElementById("hostToggleBtn");
+            const editTitleBtn = document.getElementById("editSiteTitleBtn");
+
+            if (isHost) {
+                badge.textContent = "Mode: Host Administrator";
+                badge.className = "text-xs font-semibold text-blue-600";
+                btnText.textContent = "Exit Host Mode";
+                btn.className = "flex items-center space-x-2 bg-amber-50 hover:bg-amber-100 text-amber-700 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border border-amber-200";
+                editTitleBtn.classList.remove("hidden");
+            } else {
+                badge.textContent = "Mode: Student Viewer";
+                badge.className = "text-xs font-medium text-slate-500";
+                btnText.textContent = "Host Access";
+                btn.className = "flex items-center space-x-2 bg-slate-50 hover:bg-slate-100 text-slate-700 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition border border-slate-200";
+                editTitleBtn.classList.add("hidden");
+            }
+
+            renderResources();
+        }
+
+        function loadResources() {
+            try {
+                const saved = localStorage.getItem("qushare_resources");
+                resources = saved ? JSON.parse(saved) : [];
+                
+                const savedDownloads = localStorage.getItem("qushare_total_downloads");
+                totalDownloadsCount = savedDownloads ? parseInt(savedDownloads, 10) : 0;
+            } catch (error) {
+                console.error("Unable to load resources:", error);
+                resources = [];
+            }
+        }
+
+        function saveResources() {
+            try {
+                localStorage.setItem("qushare_resources", JSON.stringify(resources));
+                localStorage.setItem("qushare_total_downloads", totalDownloadsCount.toString());
+            } catch (error) {
+                console.warn("Could not save resources to localStorage.", error);
+                showToast("Resource added for this session. Storage limit reached.", "info");
+            }
+        }
+
+        function setCategoryFilter(category) {
+            activeCategory = category;
+            
+            document.querySelectorAll(".category-btn").forEach(btn => {
+                btn.classList.remove("bg-blue-600", "text-white");
+                btn.classList.add("bg-slate-100", "text-slate-600");
+            });
+
+            event.target.classList.remove("bg-slate-100", "text-slate-600");
+            event.target.classList.add("bg-blue-600", "text-white");
+
+            renderResources();
+        }
+
+        function filterResources() {
+            renderResources();
+        }
+
+        function updateStats(displayedList) {
+            document.getElementById("statTotalDocs").textContent = resources.length;
+            
+            const uniqueSubjects = new Set(resources.map(r => r.subject.trim().toLowerCase())).size;
+            document.getElementById("statTotalSubjects").textContent = uniqueSubjects;
+            
+            document.getElementById("statTotalDownloads").textContent = totalDownloadsCount;
+        }
+
+        function openUploadModal() {
+            document.getElementById("uploadForm").reset();
+            document.getElementById("editResourceId").value = "";
+            document.getElementById("modalTitle").textContent = "Upload Academic Material";
+            document.getElementById("docFile").required = true;
+            document.getElementById("pdfOptionalTag").classList.add("hidden");
+
+            const modal = document.getElementById("uploadModal");
+            modal.classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+
+            setTimeout(() => {
+                document.getElementById("docTitle").focus();
+            }, 100);
+        }
+
+        function openEditModal(id) {
+            const resource = resources.find(r => r.id === id);
+            if (!resource) return;
+
+            if (!isHost) {
+                showToast("Only the Host can edit resource details.", "error");
+                return;
+            }
+
+            document.getElementById("editResourceId").value = resource.id;
+            document.getElementById("docTitle").value = resource.title;
+            document.getElementById("docSubject").value = resource.subject;
+            document.getElementById("docType").value = resource.type || "Notes";
+            document.getElementById("docFile").required = false;
+            document.getElementById("pdfOptionalTag").classList.remove("hidden");
+            document.getElementById("modalTitle").textContent = "Edit Material Details";
+
+            const modal = document.getElementById("uploadModal");
+            modal.classList.remove("hidden");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function closeUploadModal() {
+            const modal = document.getElementById("uploadModal");
+            modal.classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        function handleUpload(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById("editResourceId").value;
+            const title = document.getElementById("docTitle").value.trim();
+            const subject = document.getElementById("docSubject").value.trim();
+            const type = document.getElementById("docType").value;
+            const fileInput = document.getElementById("docFile");
+            const file = fileInput.files[0];
+            const fileError = document.getElementById("fileError");
+
+            const imageInput = document.getElementById("docImage");
+            const imageFile = imageInput.files[0];
+
+            fileError.classList.add("hidden");
+
+            if (editId) {
+                if (!isHost) {
+                    showToast("Only the Host can edit file details.", "error");
+                    return;
+                }
+
+                const resource = resources.find(r => r.id === editId);
+                if (resource) {
+                    resource.title = title;
+                    resource.subject = subject;
+                    resource.type = type;
+
+                    if (file) {
+                        const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+                        if (!isPdf) {
+                            fileError.textContent = "Only PDF files are allowed.";
+                            fileError.classList.remove("hidden");
+                            return;
+                        }
+                        if (resource.fileUrl) URL.revokeObjectURL(resource.fileUrl);
+                        resource.fileUrl = URL.createObjectURL(file);
+                        resource.fileName = file.name;
+                    }
+
+                    if (imageFile) {
+                        if (resource.imageUrl) URL.revokeObjectURL(resource.imageUrl);
+                        resource.imageUrl = URL.createObjectURL(imageFile);
+                    }
+
+                    saveResources();
+                    renderResources();
+                    closeUploadModal();
+                    showToast("Study material updated!", "success");
+                }
+                return;
+            }
+
+            if (!file) {
+                fileError.textContent = "Please select a PDF file.";
+                fileError.classList.remove("hidden");
+                return;
+            }
+
+            const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+            if (!isPdf) {
+                fileError.textContent = "Only PDF files are allowed.";
+                fileError.classList.remove("hidden");
+                return;
+            }
+
+            const fileUrl = URL.createObjectURL(file);
+            const imageUrl = imageFile ? URL.createObjectURL(imageFile) : null;
+            const newId = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString();
+
+            const newResource = {
+                id: newId,
+                ownerKey: currentUserKey,
+                title: title,
+                subject: subject,
+                type: type,
+                fileName: file.name,
+                fileUrl: fileUrl,
+                imageUrl: imageUrl,
+                date: new Date().toLocaleDateString()
+            };
+
+            resources.unshift(newResource);
+
+            saveResources();
+            renderResources();
+            closeUploadModal();
+
+            showToast("Study material published!", "success");
+        }
+
+        function renderResources() {
+            const grid = document.getElementById("resourceGrid");
+            const emptyState = document.getElementById("emptyState");
+
+            grid.innerHTML = "";
+
+            const searchQuery = document.getElementById("searchInput") ? document.getElementById("searchInput").value.toLowerCase().trim() : "";
+            const sortOrder = document.getElementById("sortSelect") ? document.getElementById("sortSelect").value : "newest";
+
+            let filtered = resources.filter(r => {
+                const matchesCategory = (activeCategory === "All") || (r.type === activeCategory);
+                const matchesSearch = r.title.toLowerCase().includes(searchQuery) || r.subject.toLowerCase().includes(searchQuery);
+                return matchesCategory && matchesSearch;
+            });
+
+            if (sortOrder === "title") {
+                filtered.sort((a, b) => a.title.localeCompare(b.title));
+            } else if (sortOrder === "oldest") {
+                filtered.reverse();
+            }
+
+            updateStats(filtered);
+
+            if (filtered.length === 0) {
+                emptyState.classList.remove("hidden");
+                lucide.createIcons();
+                return;
+            }
+
+            emptyState.classList.add("hidden");
+
+            filtered.forEach(resource => {
+                grid.appendChild(createResourceCard(resource));
+            });
+
+            lucide.createIcons();
+        }
+
+        function createResourceCard(resource) {
+            const card = document.createElement("article");
+
+            const typeConfig = {
+                "Book": { icon: "book-open", bg: "bg-blue-50 text-blue-600", badge: "bg-blue-100 text-blue-700" },
+                "Notes": { icon: "notebook-tabs", bg: "bg-indigo-50 text-indigo-600", badge: "bg-indigo-100 text-indigo-700" },
+                "Assignment": { icon: "file-check-2", bg: "bg-amber-50 text-amber-600", badge: "bg-amber-100 text-amber-700" },
+                "Exam Prep": { icon: "award", bg: "bg-emerald-50 text-emerald-600", badge: "bg-emerald-100 text-emerald-700" }
+            };
+
+            const config = typeConfig[resource.type] || typeConfig["Notes"];
+
+            const coverThumbnail = resource.imageUrl
+                ? `<img src="${resource.imageUrl}" alt="${escapeHtml(resource.title)}" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200">`
+                : `<div class="${config.bg} w-12 h-12 rounded-xl flex items-center justify-center shrink-0">
+                    <i data-lucide="${config.icon}" class="w-6 h-6"></i>
+                   </div>`;
+
+            const isOwner = resource.ownerKey === currentUserKey;
+            const canDelete = isHost || isOwner;
+            const canEdit = isHost;
+
+            card.className = "bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between";
+
+            card.innerHTML = `
+                <div class="p-5">
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        ${coverThumbnail}
+                        <span class="${config.badge} px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider">
+                            ${escapeHtml(resource.type || "Notes")}
+                        </span>
+                    </div>
+
+                    <h3 class="font-bold text-slate-900 text-base mb-2 line-clamp-2" title="${escapeHtml(resource.title)}">
+                        ${escapeHtml(resource.title)}
+                    </h3>
+
+                    <div class="flex items-center gap-2 text-xs font-semibold text-blue-600 bg-blue-50/80 px-2.5 py-1 rounded-lg w-fit mb-4">
+                        <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                        <span>${escapeHtml(resource.subject)}</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-slate-400 border-t border-slate-100 pt-3">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0 text-slate-400"></i>
+                            <span class="truncate" title="${escapeHtml(resource.fileName || "")}">
+                                ${escapeHtml(resource.fileName || "PDF document")}
+                            </span>
+                        </div>
+                        <span class="ml-2 shrink-0 font-medium">${escapeHtml(resource.date || "")}</span>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center gap-2">
+                    <button
+                        onclick="openPdf('${resource.id}')"
+                        class="flex-1 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition"
+                    >
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                        Read PDF
+                    </button>
+
+                    <button
+                        onclick="downloadResource('${resource.id}')"
+                        class="p-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-white transition bg-white"
+                        title="Download File"
+                        aria-label="Download ${escapeHtml(resource.title)}"
+                    >
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                    </button>
+
+                    ${canEdit ? `
+                        <button
+                            onclick="openEditModal('${resource.id}')"
+                            class="p-2 border border-slate-200 rounded-xl text-slate-600 hover:bg-white transition bg-white"
+                            title="Edit Details (Host)"
+                        >
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                    ` : ""}
+
+                    ${canDelete ? `
+                        <button
+                            onclick="deleteResource('${resource.id}')"
+                            class="p-2 border border-red-200 rounded-xl text-red-500 hover:bg-red-50 transition bg-white"
+                            title="Delete Material"
+                            aria-label="Delete ${escapeHtml(resource.title)}"
+                        >
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    ` : ""}
+                </div>
+            `;
+
+            return card;
+        }
+
+        function openPdf(id) {
+            const resource = resources.find(item => item.id === id);
+
+            if (!resource || !resource.fileUrl) {
+                showToast("PDF document not available.", "error");
+                return;
+            }
+
+            const modal = document.getElementById("pdfModal");
+            const viewer = document.getElementById("pdfViewer");
+            const title = document.getElementById("pdfTitle");
+            const download = document.getElementById("downloadPdf");
+
+            title.textContent = resource.title;
+            viewer.src = resource.fileUrl;
+            download.href = resource.fileUrl;
+            download.download = resource.fileName || "academic-material.pdf";
+
+            isPdfFullScreen = false;
+            applyPdfSizeState();
+
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            document.body.classList.add("overflow-hidden");
+        }
+
+        function togglePdfSize() {
+            isPdfFullScreen = !isPdfFullScreen;
+            applyPdfSizeState();
+        }
+
+        function applyPdfSizeState() {
+            const container = document.getElementById("pdfModalContainer");
+            const modal = document.getElementById("pdfModal");
+            const icon = document.getElementById("pdfSizeIcon");
+            const text = document.getElementById("pdfSizeText");
+
+            if (isPdfFullScreen) {
+                modal.classList.remove("p-2", "sm:p-4");
+                modal.classList.add("p-0");
+                container.className = "bg-white w-screen h-screen max-w-none shadow-none rounded-none flex flex-col transition-all duration-300";
+                icon.setAttribute("data-lucide", "minimize-2");
+                if (text) text.textContent = "Normal View";
+            } else {
+                modal.classList.remove("p-0");
+                modal.classList.add("p-2", "sm:p-4");
+                container.className = "bg-white rounded-2xl w-full max-w-5xl h-[85vh] shadow-2xl overflow-hidden flex flex-col transition-all duration-300";
+                icon.setAttribute("data-lucide", "maximize-2");
+                if (text) text.textContent = "Full Screen";
+            }
+
+            lucide.createIcons();
+        }
+
+        function closePdfModal() {
+            const modal = document.getElementById("pdfModal");
+            const viewer = document.getElementById("pdfViewer");
+
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            viewer.src = "";
+            document.body.classList.remove("overflow-hidden");
+        }
+
+        function downloadResource(id) {
+            const resource = resources.find(item => item.id === id);
+
+            if (!resource || !resource.fileUrl) {
+                showToast("PDF file not available for download.", "error");
+                return;
+            }
+
+            totalDownloadsCount++;
+            saveResources();
+            renderResources();
+
+            const link = document.createElement("a");
+            link.href = resource.fileUrl;
+            link.download = resource.fileName || "study-material.pdf";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        function deleteResource(id) {
+            const resource = resources.find(item => item.id === id);
+            if (!resource) return;
+
+            const isOwner = resource.ownerKey === currentUserKey;
+            if (!isHost && !isOwner) {
+                showToast("You can only delete files that you uploaded.", "error");
+                return;
+            }
+
+            if (!confirm(`Delete "${resource.title}"?`)) return;
+
+            if (resource.fileUrl) URL.revokeObjectURL(resource.fileUrl);
+            if (resource.imageUrl) URL.revokeObjectURL(resource.imageUrl);
+
+            resources = resources.filter(item => item.id !== id);
+            saveResources();
+            renderResources();
+
+            showToast("Material removed successfully.", "success");
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = "success") {
+            const toast = document.getElementById("toast");
+            const toastMessage = document.getElementById("toastMessage");
+            const toastIcon = document.getElementById("toastIcon");
+
+            toastMessage.textContent = message;
+
+            const iconMap = { success: "check-circle", error: "circle-alert", info: "info" };
+            const colorMap = { success: "text-emerald-400", error: "text-red-400", info: "text-blue-400" };
+
+            toastIcon.setAttribute("data-lucide", iconMap[type] || iconMap.success);
+            toastIcon.className = `w-5 h-5 ${colorMap[type] || colorMap.success}`;
+
+            lucide.createIcons();
+
+            toast.classList.remove("translate-y-20", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            clearTimeout(window.toastTimeout);
+
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.remove("translate-y-0", "opacity-100");
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 3500);
+        }
+    </script>
+
+</body>
+</html>
